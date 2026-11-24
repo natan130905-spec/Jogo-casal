@@ -1100,3 +1100,18 @@ Não deveria precisar. Achei duas causas confirmadas e duas menores.
   vãos), ele vira bolha e vem (1 a 5 vezes por capítulo). A seta no chão do pedido ainda não é desenhada (só o
   balão e o botão piscando). O custo medido no PC é 9–110 µs por tick (média por capítulo); no Redmi não foi medido.
 
+
+## QA do L6 e da rede (integração, 2026-11-24)
+
+### R96 · Cair num vão segurando o joystick para a frente vira um laço de quedas sem fim
+- **Sintoma (QA jogando pelo toque, cap. 1 no solo):** no vão de x 26–28 a pessoa cai, volta na beira e cai de novo,
+  sem nunca pisar; 286 quedas num cap. 1 e 60 s presos até o Atalho da Dona Lume. Vale para o solo e para a dupla.
+- **Causa (confirmada no código, `src/core/sim.ts`):** o ponto seguro é o último tick no chão, quase sempre a beira
+  de onde a pessoa saiu; a volta põe o corpo 0,5 m acima dele com velocidade zero. Com o joystick ainda para a frente,
+  o corpo passa da beira (0,09 m) antes de cair os 0,5 m: não pisa, e sem pisar o pulo não sai. Quem segura para a
+  frente (o normal no celular) fica no laço até soltar o polegar.
+- **Correção:** `recuarDaBeira`: a volta é até 0,8 m para dentro da plataforma em que a pessoa estava, se o corpo cabe
+  ali (sem parede no caminho). Estado: **corrigido**.
+- **Teste que impede a volta:** `test/queda.test.ts` (cai segurando para a frente → pisa antes da beira → pula o vão,
+  no máximo 2 quedas; e a volta nunca põe o corpo dentro de parede nem anda mais de 0,8 m, em todas as pontas de
+  plataforma dos 7 capítulos). Antes da correção o 1º teste reprovava ("pisa no chão antes da beira": false).

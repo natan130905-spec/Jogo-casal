@@ -303,7 +303,7 @@ export function passo(fase: Fase, e: Estado, entradas: readonly [Input, Input]):
     j.x = Math.max(0.3, Math.min(fase.largura - 0.3, j.x));
     restringirArgola(fase, j, sol, FISICA.largura, FISICA.altura);
     if (j.y < fase.fundo) {
-      j.x = j.seguroX; j.y = j.seguroY + 0.5; j.vx = 0; j.vy = 0; j.argola = -1; j.soltouFio = false;
+      j.x = recuarDaBeira(j.seguroX, j.seguroY, sol); j.y = j.seguroY + 0.5; j.vx = 0; j.vy = 0; j.argola = -1; j.soltouFio = false;
       ev.push(`caiu:${i}`);
     }
 
@@ -429,6 +429,21 @@ export function passo(fase: Fase, e: Estado, entradas: readonly [Input, Input]):
  * Quina dos pés: no ar, batendo de lado numa parede cujo topo está até `quinaPes` acima dos pés e subindo devagar
  * (ou caindo), o corpo sobe para o topo em vez de escorregar. Perdoa o "quase" num degrau (1,75 → ~1,95 m).
  */
+/** R96: o ponto seguro é o último tick no chão, quase sempre a beira de onde caiu. Voltar ali com o joystick ainda
+ *  para a frente derruba de novo antes de pisar (e sem pisar não dá para pular): volta até 0,8 m para dentro da
+ *  plataforma em que estava, se ali o corpo cabe. */
+function recuarDaBeira(x: number, y: number, sol: readonly Retangulo[]): number {
+  const w2 = FISICA.largura / 2, M = 0.8;
+  const r = sol.find((s) => Math.abs(s.y + s.h - y) < 0.05 && x + w2 > s.x && x - w2 < s.x + s.w);
+  if (!r) return x;
+  const m = Math.min(M, r.w / 2);
+  const nx = Math.max(r.x + m, Math.min(r.x + r.w - m, x));
+  if (nx === x) return x;
+  const y0 = y + 0.5, y1 = y0 + FISICA.altura, a = Math.min(x, nx) - w2, b = Math.max(x, nx) + w2;
+  const bate = sol.some((s) => s !== r && b > s.x + 0.01 && a < s.x + s.w - 0.01 && y1 > s.y + 0.01 && y0 < s.y + s.h - 0.01);
+  return bate ? x : nx;
+}
+
 export function quinaDosPes(j: EstadoJogador, sol: readonly Retangulo[], xQuer: number, vx: number) {
   if (j.vy > FISICA.quinaVy) return;
   const meia = FISICA.largura / 2;
