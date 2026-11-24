@@ -6,6 +6,7 @@
 //   tiro:i:arma golpe:i:arma acerto:k defendeu:k derrota:k:<tipo> pisao:i:k esporo:k   armas e bichinhos
 //   (os outros eventos das armas, dos baús, sinos, barbantes e blocos rachados: src/core/arsenal.ts)
 //   dano:i bolha:i renasce:i volta-checkpoint lanterna:k        vida
+//   reagrupa:i (o companheiro virou bolha de propósito) atalho (Atalho da Dona Lume)   companheiro do jogo (L6)
 //   estrelinha:i (pegou) pedaco (os dois tocaram o pedaço) concluida
 //   placa:<id> solta:<id> porta-abriu:<id>                       placas e portas
 //   fio-preso fio-solto soltou:i escalou:i argola:i:k solta-argola:i empurrao:i   Fio Vermelho e argolas
@@ -164,6 +165,27 @@ export function passo(fase: Fase, e: Estado, entradas: readonly [Input, Input]):
   if (e.concluida) return e;
   const ev = e.eventos;
   const [a, b] = e.jogadores;
+
+  // companheiro do jogo (L6): Atalho da Dona Lume e reagrupar como bolha (entradas que a rede não deixa passar)
+  for (let i = 0; i < 2; i++) {
+    const at = entradas[i].atalho;
+    if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
+      for (let k = 0; k < 2; k++) {
+        const j = e.jogadores[k], x = Math.max(0.3, Math.min(fase.largura - 0.3, at.x + (k === i ? 0.45 : -0.45)));
+        if (j.bolha) j.coracoes = VIDA.coracoes;
+        Object.assign(j, { x, y: at.y + 0.05, vx: 0, vy: 0, bolha: false, noChao: false, impulso: 0, argola: -1, pendurado: false, soltouFio: false, plataforma: -1, seguroX: x, seguroY: at.y, arTicks: 99 });
+        j.invencivel = Math.max(j.invencivel, VIDA.invencivel);
+      }
+      e.fio.zona = -1; e.fio.comprimento = FIO.comprimento; e.fio.frouxo = true;
+      ev.push('atalho');
+      break;
+    }
+    const eu = e.jogadores[i], outro = e.jogadores[1 - i];
+    if (entradas[i].reagrupar && !eu.bolha && !outro.bolha) {
+      Object.assign(eu, { bolha: true, vx: 0, vy: 0, noChao: false, pendurado: false, plataforma: -1, impulso: 0, argola: -1 });
+      ev.push(`reagrupa:${i}`);
+    }
+  }
 
   // plataformas especiais (antes de mover os jogadores, para carregá-los)
   const pisadas = (fase.especiais ?? []).map((_, k) => e.jogadores.some((j) => j.noChao && j.plataforma === k));
@@ -407,7 +429,7 @@ export function passo(fase: Fase, e: Estado, entradas: readonly [Input, Input]):
  * Quina dos pés: no ar, batendo de lado numa parede cujo topo está até `quinaPes` acima dos pés e subindo devagar
  * (ou caindo), o corpo sobe para o topo em vez de escorregar. Perdoa o "quase" num degrau (1,75 → ~1,95 m).
  */
-function quinaDosPes(j: EstadoJogador, sol: readonly Retangulo[], xQuer: number, vx: number) {
+export function quinaDosPes(j: EstadoJogador, sol: readonly Retangulo[], xQuer: number, vx: number) {
   if (j.vy > FISICA.quinaVy) return;
   const meia = FISICA.largura / 2;
   let topo = Infinity;

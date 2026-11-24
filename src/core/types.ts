@@ -20,6 +20,12 @@ export interface Input {
   troca?: number;
   /** 🎁 dar ao parceiro (borda): com arma de tiro, metade das miçangas; com corpo a corpo ou ferramenta, o item */
   dar?: boolean;
+  /** só o companheiro do jogo (L6; a rede não deixa passar, ver normalizarInput): vira bolha de propósito e voa até
+   *  o parceiro (reagrupar, ARQUITETURA_MODOS §6.3 ramo 9). Sem efeito com o parceiro em bolha. */
+  reagrupar?: boolean;
+  /** só o companheiro do jogo (L6): Atalho da Dona Lume (plano B, §6.6). Leva os dois até (x, y) (pés), sem perder
+   *  corações nem estrelinhas; conta no evento `atalho`. */
+  atalho?: { x: number; y: number };
 }
 
 export const INPUT_NEUTRO: Input = Object.freeze({ x: 0, y: 0, jump: false, act: false, shoot: false });
