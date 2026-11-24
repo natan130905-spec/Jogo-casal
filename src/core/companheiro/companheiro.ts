@@ -272,6 +272,7 @@ export class Companheiro implements ControladorAssento {
     const m = this.m!, cj = this.campoJogador!, p = this.progresso;
     if (nEle < 0 || ele.bolha) return null;
     const d = cj.d[nEle];
+    if (!Number.isFinite(p.d)) { p.d = d; p.t0 = e.tick; return null; }
     if (d < p.d - 0.5 || this.trecho) { p.d = Math.min(p.d, d); p.t0 = e.tick; p.nivel = 0; p.tentativas = 0; if (this.fala?.id.startsWith('solo:')) this.fala = null; return null; }
     // só conta quem está tentando (pulou ou caiu): parado, lendo ou distraído, ninguém leva o jogador embora
     for (const ev of e.eventos) if (ev === `pulo:${1 - i}` || ev === `caiu:${1 - i}` || ev === `superpulo:${1 - i}`) p.tentativas++;
