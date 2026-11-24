@@ -9,7 +9,7 @@
 //     balões desligados, as dicas vão para o #aviso (reserva do C16);
 //   - na repetição da dica (20 s), o botão da mecânica pisca.
 import type { Estado, Fase } from '../core/types';
-import { Diretor, type Balao, type Falante } from './roteiro/diretor';
+import { Diretor, leitura, type Balao, type Falante } from './roteiro/diretor';
 import { ROTEIROS } from './roteiro';
 import type { Pool } from './roteiro/tipos';
 import { murmurio } from './murmurio';
@@ -160,6 +160,17 @@ export class Baloes {
     this.tamanho[q] = [el.offsetWidth, el.offsetHeight];
     const ctx = som.contexto();
     if (ctx) murmurio(ctx, q, b.texto);
+  }
+
+  /** Fala de fora do roteiro (o pedido do companheiro do jogo, L6): abre já no balão de `quem`, como uma dica, e
+   *  faz piscar o botão pedido. Some no tempo de leitura (ou quando outra fala do mesmo personagem entra). */
+  falar(quem: Falante, id: string, texto: string, tick: number, botao?: string) {
+    const b: Balao = { id, quem, texto, pool: 'dica', desde: tick, ate: tick + Math.round(leitura(texto) * 60) + 60, repeticao: false, ...(botao ? { botao } : {}) };
+    this.diretor.ativos[quem] = b;
+    this.diretor.log.push(b);
+    if (botao) this.piscar(botao, performance.now() + 4000);
+    if (aparece(this.opcao, 'dica')) this.abrir(b);
+    else if (this.opcao === 'desligados') this.aviso(texto, performance.now());
   }
 
   /** Um quadro: o diretor anda com o estado mostrado e os eventos do quadro; o DOM segue. */

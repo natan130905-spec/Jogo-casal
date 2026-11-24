@@ -3,7 +3,9 @@
 import { DT, estadoInicial, passo } from '../core/sim';
 import { instantaneo, interpolar, restaurar } from '../core/instantaneo';
 import { INPUT_NEUTRO, type Estado, type Fase, type Input } from '../core/types';
-import { AssentoEntrada, AssentoParado, Seguidor, type ControladorAssento, type TipoAssento } from '../core/assento';
+import { AssentoEntrada, AssentoParado, type ControladorAssento, type TipoAssento } from '../core/assento';
+import { Companheiro, type Comando } from '../core/companheiro/companheiro';
+import { carregarApoio } from '../core/fases/apoio/index';
 import { inimigosIniciais } from '../core/inimigos';
 import { ID_QUINTAL, VOLTA_BONECO } from '../core/fases/treino_quintal';
 import { retomar, type ResumoLanterna } from './salvo';
@@ -33,8 +35,8 @@ export interface OpcoesPartida {
   titulo?: string;
   /** começar da lanterna guardada (botão "Continuar"; L2b) */
   retomada?: ResumoLanterna;
-  /** solo: quem controla o personagem do outro assento. Padrão: o Seguidor provisório (src/core/assento.ts); o
-   *  Companheiro do L6 entra por aqui. */
+  /** solo: quem controla o personagem do outro assento. Padrão: o Companheiro do jogo (L6,
+   *  src/core/companheiro/companheiro.ts), com o mapa de apoio do capítulo carregado sob demanda. */
   companheiro?: (f: Fase) => ControladorAssento;
   qualidade: Qualidade;
   hud: Hud;
@@ -155,6 +157,7 @@ export class Partida {
     this.controles = new Controles($('#controles'));
     if (DIAG) this.diag = criarDiag(cena.renderer);
     this.baloes = new Baloes(this.fase, o.cap);
+    this.montarLeque();
     // cada celular segue o próprio personagem; no treino, o controlado (⇄ troca a câmera junto)
     const seguir = () => { cena.seguir(this.euControlo); this.indicador.configurar(this.euControlo); };
     seguir();
@@ -200,6 +203,9 @@ export class Partida {
       baloes: () => this.baloes?.medidas() ?? null,
       baloesLugares: (a: Parameters<Baloes['testarLugares']>[0]) => this.baloes?.testarLugares(a) ?? null,
       acelerar: (k: number) => { this.aceleracao = Math.max(1, Math.min(60, Math.round(k) || 1)); },
+      /** solo: o companheiro do jogo (o que faz, o que pede, contadores do plano B) e um comando a ele */
+      companheiro: () => { const c = this.companheiro; return c ? { temMapa: c.temMapa, papel: c.papelAtual, fala: c.fala ? { ...c.fala } : null, estat: { ...c.estat, trechos: c.estat.trechos.map((t) => ({ ...t })) } } : null; },
+      comandar: (c: Comando) => this.comandar(c),
     };
     this.carga.terminar();
     this.anterior = performance.now();
@@ -259,6 +265,8 @@ export class Partida {
     removeEventListener('resize', this.ajustar);
     this.indicador.esconder();
     this.baloes?.destruir();
+    for (const f of this.desligarLeque) f();
+    this.leque?.remove();
     this.carga.esconder();
     this.diag?.destruir();
     this.controles?.destruir();
@@ -272,9 +280,94 @@ export class Partida {
     const o = this.o;
     const pessoa = new AssentoEntrada('pessoa', () => this.local);
     if (o.modo === 'anfitriao') return [pessoa, new AssentoEntrada('remoto', () => this.entradaDoConvidado())];
-    const outro = o.modo === 'solo' ? (o.companheiro ?? (() => new Seguidor()))(this.fase) : new AssentoParado();
+    const outro = o.modo === 'solo' ? (o.companheiro ?? ((f: Fase) => this.criarCompanheiro(f)))(this.fase) : new AssentoParado();
     return this.euControlo === 0 ? [pessoa, outro] : [outro, pessoa];
   }
+
+  /** solo: o Companheiro do jogo; o mapa de apoio do capítulo chega depois (até lá ele só segue). O Quintal não tem
+   *  mapa: lá ele segue de forma simples. */
+  private criarCompanheiro(f: Fase): Companheiro {
+    const c = new Companheiro(f);
+    if (f.id === faseDoCap(this.o.cap).id) void carregarApoio(this.o.cap).then((m) => { if (m && this.vivo) c.definirMapa(m); }).catch(() => { /* sem mapa: só segue */ });
+    return c;
+  }
+
+  /** o companheiro do jogo em campo (solo), seja qual for o assento dele depois do ⇄ */
+  private get companheiro(): Companheiro | null {
+    const c = this.assentos.find((s) => s instanceof Companheiro);
+    return (c as Companheiro | undefined) ?? null;
+  }
+
+  /** Comando ao companheiro (rosto do parceiro no HUD; teclas C, V e B). */
+  comandar(c: Comando) {
+    const comp = this.companheiro;
+    if (!comp || this.pausada) return false;
+    comp.comandar(c, this.estado.tick);
+    const quem = this.assentos.indexOf(comp) as 0 | 1;
+    const txt = c === 'vem' ? 'Tô indo!' : c === 'espera' ? 'Tá bom, eu espero aqui.' : 'Deixa que eu ajudo!';
+    this.baloes?.falar(quem, `cmd:${c}:${this.estado.tick}`, txt, this.estado.tick);
+    this.fecharLeque();
+    return true;
+  }
+
+  private falaVista = '';
+  /** o pedido do companheiro (src/core/companheiro: Fala) vira balão dele, com o botão pedido piscando */
+  private mostrarFalaDoCompanheiro() {
+    const comp = this.companheiro;
+    const fala = comp?.fala;
+    if (!comp || !fala) return;
+    const chave = `${fala.id}|${fala.acao}|${fala.desde}|${fala.nivel}`;
+    if (chave === this.falaVista) return;
+    this.falaVista = chave;
+    if (fala.acao === 'nada' && fala.id === 'reagrupar' && fala.nivel === 0) return;
+    const quem = this.assentos.indexOf(comp) as 0 | 1;
+    const botao = fala.botao === 'mao' ? '#bt-mao' : fala.botao === 'pulo' ? '#bt-pulo' : undefined;
+    this.baloes?.falar(fala.id === 'atalho' ? 2 : quem, `comp:${chave}`, fala.texto, this.estado.tick, botao);
+  }
+
+  /** leque de comandos embaixo do rosto do parceiro (solo) */
+  private leque: HTMLElement | null = null;
+  private montarLeque() {
+    if (this.o.modo !== 'solo') return;
+    const hud = document.getElementById('hud');
+    if (!hud) return;
+    const el = document.createElement('div');
+    el.id = 'leque-comp';
+    el.className = 'leque-comp';
+    el.hidden = true;
+    for (const [c, txt] of [['vem', 'Vem!'], ['espera', 'Espera aí'], ['ajuda', 'Ajuda aqui']] as [Comando, string][]) {
+      const b = document.createElement('button');
+      b.textContent = txt; b.dataset.cmd = c;
+      b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this.comandar(c); });
+      el.appendChild(b);
+    }
+    hud.appendChild(el);
+    this.leque = el;
+    // o rosto do parceiro (o personagem do companheiro) abre o leque; tocar de novo fecha
+    for (const id of ['#hud-p1', '#hud-p2']) {
+      const r = document.querySelector<HTMLElement>(`${id} .rosto`);
+      if (!r) continue;
+      const fn = (ev: Event) => {
+        const quem = id === '#hud-p1' ? 0 : 1;
+        if (quem === this.euControlo || !this.companheiro) return;
+        ev.preventDefault();
+        if (!this.leque!.hidden) { this.fecharLeque(); return; }
+        this.leque!.hidden = false;
+        this.leque!.classList.toggle('direita', quem === 1);
+      };
+      r.addEventListener('pointerdown', fn);
+      this.desligarLeque.push(() => r.removeEventListener('pointerdown', fn));
+    }
+    const teclas = (ev: KeyboardEvent) => {
+      if (ev.repeat) return;
+      const c: Comando | null = ev.code === 'KeyC' ? 'vem' : ev.code === 'KeyV' ? 'espera' : ev.code === 'KeyB' ? 'ajuda' : null;
+      if (c) this.comandar(c);
+    };
+    addEventListener('keydown', teclas);
+    this.desligarLeque.push(() => removeEventListener('keydown', teclas));
+  }
+  private desligarLeque: (() => void)[] = [];
+  private fecharLeque() { if (this.leque) this.leque.hidden = true; }
 
   private tipos(): [TipoAssento, TipoAssento] {
     if (this.o.modo === 'convidado') return ['remoto', 'pessoa'];
@@ -400,6 +493,7 @@ export class Partida {
     }
     this.indicador.atualizar(mostrar, eventos, cena, this.pausada ? 0 : dt);
     this.baloes?.atualizar(mostrar, eventos, cena, this.pausada ? 0 : dt);
+    if (o.modo === 'solo') this.mostrarFalaDoCompanheiro();
     this.ultimo = mostrar;
     o.hud.atualizar(mostrar, eventos);
     for (const ev of eventos) { const tipo = ev.split(':')[0]; this.contagem[tipo] = (this.contagem[tipo] ?? 0) + 1; }

@@ -143,6 +143,12 @@ body.jogando #ceu { display: none; }
 .hud-jogador .rosto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hud-jogador.bolha .rosto { filter: saturate(.3) brightness(1.2); box-shadow: 0 0 0 4px #bfe8ff88, 0 0 16px #bfe8ff; }
 .hud-jogador.dano .rosto { animation: treme .35s; }
+/* solo (L6): o rosto do parceiro é o botão de comandos do companheiro; o leque abre embaixo dele */
+.hud-jogador:not(.eu) .rosto { pointer-events: auto; cursor: pointer; }
+.leque-comp { position: absolute; top: calc(clamp(40px, 13vh, 62px) + 18px); left: 0; display: flex; gap: 6px; pointer-events: auto; z-index: 3; }
+.leque-comp[hidden] { display: none; }
+.leque-comp.direita { left: auto; right: 0; }
+#hud .leque-comp button { font-size: 14px; padding: 7px 12px; min-height: 40px; border-radius: 99px; background: #2b1f5ce6; border: 2px solid #ffe9a0aa; }
 @keyframes treme { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .coracoes { display: flex; gap: 2px; font-size: clamp(18px, 6vh, 28px); line-height: 1; filter: drop-shadow(0 2px 0 #0006); }
 .coracoes i { font-style: normal; color: #ff4d6d; transition: transform .2s; }

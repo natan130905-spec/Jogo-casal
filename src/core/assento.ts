@@ -1,9 +1,9 @@
 // Assentos: quem controla cada personagem. A simulação (passo) não sabe se a entrada vem de uma pessoa neste
 // aparelho, de uma pessoa do outro lado da sala ou do jogo. O laço da partida pede uma Input a cada assento por tick:
 //   ent = [assentos[0].entrada(f, e, 0), assentos[1].entrada(f, e, 1)]
-// (ARQUITETURA_MODOS §6.1 e §9). Puro e determinístico: sem DOM, sem relógio, sem Math.random. O companheiro de
-// verdade (L6, src/core/companheiro/) entra aqui implementando ControladorAssento com tipo 'ia'; até lá, o solo usa
-// o Seguidor abaixo (segue o parceiro de forma simples).
+// (ARQUITETURA_MODOS §6.1 e §9). Puro e determinístico: sem DOM, sem relógio, sem Math.random. No solo, o outro
+// assento é o Companheiro do jogo (L6, src/core/companheiro/companheiro.ts), que implementa ControladorAssento com
+// tipo 'ia'. O Seguidor abaixo ficou do L2b (segue o parceiro de forma simples) e não é mais o padrão do solo.
 import { solidos } from './sim';
 import { INPUT_NEUTRO, type Estado, type Fase, type Input } from './types';
 
