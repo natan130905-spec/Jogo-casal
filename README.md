@@ -10,8 +10,15 @@ aplicativo pelo menu do navegador, "Adicionar à tela inicial").
 
 ## Como jogar
 1. O menu tem três modos:
-   - **Jogar sozinho**: a campanha sem sala; o outro personagem vai com o jogo (por enquanto ele só segue; ⇄ troca de
-     personagem). **Continuar** (aparece depois de jogar) volta à última lanterna acesa.
+   - **Jogar sozinho**: a campanha sem sala; o outro personagem é o **companheiro do jogo**, que joga de verdade:
+     segue sem passar na frente, pula buracos e degraus, fica na placa enquanto você passa, dá impulso (mãos dadas) e
+     puxa de cima, ancora o Fio Vermelho, luta com o Estilingue e a Espada e espera você em bolha. Se você aperta ✋ do
+     lado dele diante de uma parede alta, ele pula com o impulso e depois te puxa. Quando ele precisa de você, fala
+     num balão e o botão pedido pisca (✋, pular, "fica na placa"). Se um trecho não sai: dica aos 20 s, ele tenta
+     outra manobra aos 45 s e, aos 60 s, o **Atalho da Dona Lume** leva os dois adiante sem perder nada. Tocar no
+     **rosto do parceiro** (canto de cima) abre os comandos **Vem! · Espera aí · Ajuda aqui** (teclado: C, V, B).
+     ⇄ troca de personagem (o jogo assume o outro). **Continuar** (aparece depois de jogar) volta à última lanterna
+     acesa.
    - **Jogar juntos online**: **Criar sala** (quem cria joga com o Natan/P1 e escolhe os capítulos) → código de 5
      letras e o botão de compartilhar convite (manda um **link** que já entra na sala). A outra pessoa abre o link, ou
      digita o código e toca em **Entrar** (joga com a Bruna/P2). Quem criou pode sair para mandar o link: ao voltar, a
@@ -49,6 +56,7 @@ aplicativo pelo menu do navegador, "Adicionar à tela inicial").
 | Mochila do casal (perto de uma lanterna acesa) / dar ao parceiro (longe dela) | ⇆ (segure) | Tab / G |
 | Mão: dar a mão (impulso), puxar, ancorar ou soltar o Fio Vermelho, agarrar argola, empurrar | ✋ | E ou Shift |
 | Trocar de personagem (só sozinho e no treino) | ⇄ no alto | — |
+| Comandos ao companheiro (só sozinho): Vem! · Espera aí · Ajuda aqui | toque no rosto do parceiro | C · V · B |
 | Pausa (os dois param) | ❚❚ | Esc ou P |
 
 Os botões respondem ao encostar o dedo, então dá para pausar ou trocar com o polegar ainda no joystick. ✕, Sair e
@@ -150,6 +158,7 @@ node test/e2e/capitulos.mjs dupla                     # os 7 capítulos em dupla
 node test/e2e/arena.mjs [treino|dupla]                 # Arena do Coração: controles, HUD, luta inteira, final e créditos
 node test/e2e/interface.mjs [--so treino|dupla]        # L1: botões com o polegar no joystick, confirmações, carga, ?diag, iPhone, segundo plano
 node test/e2e/solo.mjs                                # L2b: campanha sem sala, salvar/recarregar/Continuar, Quintal (T12), quem cria a sala
+node test/e2e/companheiro.mjs                         # L6: solo com o companheiro no navegador (tampa, caixa alta, balões, comandos)
 node test/e2e/baloes.mjs                              # L8a: balões fora dos controles nos 4 tamanhos, falas iguais na dupla, opção na pausa
 node test/e2e/rede.mjs [socket|congelado|link|teste|relay]  # rede: quem criou a sala fora do jogo 30 s, link de convite, Testar conexão, TURN local (TURN_MODULO=…/node-turn)
 npm run test:lento                                    # busca completa de alcance, janela e visibilidade (≈ 15 min)

@@ -238,9 +238,12 @@ Preenchido em 2026-11-24 com o que a etapa de diagnóstico encontrou (base `f6a3
 - **Correção:** assentos, campanha sem sala e companheiro controlado pelo jogo. Estado: **em parte** — L2b
   (`6191def`, `d7c86a3`): `src/core/assento.ts`, laço da partida com `assentos[i].entrada(...)`, menu com "Jogar
   sozinho" que abre a campanha sem sala e o `Seguidor` provisório no outro assento (anda atrás, pula degrau e vão; não
-  coopera). Falta o Companheiro do L6 (placa, mãos dadas, fio): sozinho, os capítulos ainda param na 1ª ajuda.
+  coopera). L6 (`528478e`, `5827c93`, `de218cf`): o `Companheiro` do jogo (`src/core/companheiro/companheiro.ts`)
+  ocupa o assento no lugar do Seguidor: placa, porta dupla, mãos dadas nos dois sentidos, fio, luta, bolha, plano B e
+  comandos. Estado: **corrigido** (ver R95).
 - **Teste que impede a volta:** `test/assento.test.ts`; `test/e2e/solo.mjs` (modo solo, assentos `['pessoa','ia']`,
-  nenhum pedido ao PeerJS, a Bruna segue). T1/T2/T3 (o solo fecha os capítulos) ficam com o L6.
+  nenhum pedido ao PeerJS, a Bruna segue); `test/companheiro.test.ts` (os 7 capítulos no solo, nos dois sentidos) e
+  `test/e2e/companheiro.mjs`.
 - Fonte: ARQUITETURA_MODOS §0–1; AUDITORIA_MOVIMENTO §5.
 
 ### R23 · O progresso fica só no aparelho de quem criou a sala
@@ -1073,3 +1076,27 @@ Não deveria precisar. Achei duas causas confirmadas e duas menores.
   quando o UA é de app (`navegadorDeApp`). Sem `RTCPeerConnection`, aparece a mensagem `webrtc`. Estado:
   **corrigido**.
 - **Teste que impede a volta:** `rede_ice.test.ts` (`navegadorDeApp`, mensagens).
+
+## Companheiro do jogo, Lote L6 (2026-11-24)
+
+### R95 · No solo, a Bruna do jogo não pula na caixa alta (o jogador não consegue subir)
+- **Sintoma (relato do jogador, celular, 2026-11-24):** jogando de Natan no solo, na caixa alta do cap. 1 (x 52–58,
+  2,8 m) ele aperta ✋ do lado da Bruna, mas ela não pula; depois ele não tem como subir com a mão dela.
+- **Causa (confirmada no código):** o assento do outro personagem no solo era o `Seguidor` provisório do L2b
+  (`src/core/assento.ts`), que só anda atrás e pula degrau e vão; ele ignorava o impulso recebido (o `maos:` do
+  jogador dá `impulso` 0,6 s ao parceiro, e só um pulo dentro desse tempo vira superpulo) e nunca apertava ✋.
+- **Correção:** `Companheiro` (L6). Ao receber a mão do jogador, ele escolhe pelo mapa de apoio o lugar alto mais perto
+  (de preferência o do caminho do jogador), prevê o superpulo com a física do núcleo
+  (`src/core/companheiro/navegacao.ts`, `preverCorpo`) e pula no tick seguinte. Lá de cima, vai até a beira e aperta
+  ✋ quando o jogador está embaixo, ao alcance (puxar). O inverso também vale: ele dá o impulso e depois pede para ser
+  puxado. Sem resposta, vira bolha e vem (reagrupar). Estado: **corrigido**.
+- **Teste que impede a volta:** `test/companheiro.test.ts` › "subir com a mão contando com o pulo da Bruna" (Natan e
+  Bruna: mão da pessoa → superpulo do companheiro em 1 tick → puxão → a pessoa sobe), os 7 capítulos nos dois
+  sentidos e com a pessoa que pede a mão, e `test/e2e/companheiro.mjs` (no navegador, pelo teclado).
+- **Limites (não esconder):** o "jogador humano" dos testes é um script (`test/fases/humano.ts`) que pula os
+  obstáculos com o mesmo piloto genérico do companheiro e atende os pedidos dele (✋, segurar ✋, ir até a seta);
+  uma pessoa de verdade pode errar o ponteiro ou a argola: aí entram a dica (20 s), "vou primeiro" (45 s) e o atalho
+  (60 s, só depois de 3 tentativas). Nos trechos em que o companheiro não sabe passar sozinho (ponteiros, alguns
+  vãos), ele vira bolha e vem (1 a 5 vezes por capítulo). A seta no chão do pedido ainda não é desenhada (só o
+  balão e o botão piscando). O custo medido no PC é 9–110 µs por tick (média por capítulo); no Redmi não foi medido.
+
