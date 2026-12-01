@@ -4,32 +4,38 @@ Lotes desta etapa: **L1** (L1a interface e rede, L1b render técnico), **L2a** (
 solo, Quintal), **L4** (arsenal MVP) e **L8a** (balões e dicas). Cinco agentes trabalharam ao mesmo tempo no mesmo
 repositório; o QA conferiu, integrou, corrigiu o que apareceu, jogou pelo toque e publicou.
 
-- **Antes:** `aaa8469` (QA do Lote 0, o que estava no site). **Depois:** `main` com 51 commits dos lotes e 5 do QA.
-- **Máquina:** sem GPU (SwiftShader), 4 núcleos, sem outros agentes rodando durante a bateria final (carga ≈ 1). A
-  imagem vale; o fps não vale (3–5 quadros/s).
+- **Antes:** `aaa8469` (QA do Lote 0, o que estava no site). **Depois (verificado e publicado):** `8b7f56d` = os 51
+  commits dos lotes, 6 do QA e 5 de outra equipe que entraram na `main` durante o QA (Rede R91–R94 e dois registros de
+  pedidos do jogador; rodaram junto em toda a bateria final). Os commits do L6 e do QA do L6 (`528478e` em diante)
+  chegaram depois e **não** fazem parte do que este QA verificou nem publicou.
+- **Máquina:** sem GPU (SwiftShader), 4 núcleos. A 1ª bateria rodou sozinha (carga ≈ 1); a final, na cópia limpa
+  `git worktree` do `8b7f56d`, rodou com outros agentes ativos (carga 4–14). A imagem vale; o fps não vale (3–5
+  quadros/s).
 - **Ferramenta nova:** `tools/revisao/qa/fatia1_toque.mjs` joga **só pelo toque** (CDP `Input.dispatchTouchEvent`,
   vários dedos, área segura do iPhone) em 844×390 (iPhone 14) e 915×412 (Pixel/Redmi). Capturas em
   `test-out/qa-fatia1/`; folhas em [`img/fatia1/`](../img/fatia1/).
 
-## 1. Testes (HEAD do QA)
+## 1. Testes
+
+Bateria final na cópia limpa do `8b7f56d` (sem o trabalho não commitado de outros lotes):
 
 | Verificação | Resultado |
 |---|---|
 | `npx tsc -p .` | limpo |
-| `npx vitest run` | 23 arquivos, **343/343** (342 dos lotes + 1 do R86) |
+| `npx vitest run` | 24 arquivos, **357/357** (342 dos lotes, 2 do QA, 13 da Rede) |
 | `npx vite build` | ok (index 1.069 kB, 305 kB gzip) |
-| `node test/e2e/dupla.mjs` | APROVADO. 1ª rodada (antes da correção R86) reprovou a sincronia com 0,85 m; depois, 3 de 3 aprovadas (0,07–0,09 m) |
-| `node test/e2e/capitulos.mjs treino media` | APROVADO: 7 capítulos + Arena, 32–38 chamadas, 56–201 mil triângulos |
-| `node test/e2e/capitulos.mjs dupla` | APROVADO: 7 capítulos + Arena nos dois, desvio máx 0,01–0,27 m, progresso igual |
-| `node test/e2e/arena.mjs treino` | 1ª rodada REPROVADA (teste velho, R89); depois da correção do teste, APROVADO |
-| `node test/e2e/arena.mjs dupla` | APROVADO |
-| `node test/e2e/solo.mjs` | APROVADO (portas livres: PeerJS na porta 0) |
-| `node test/e2e/interface.mjs` | APROVADO (treino e dupla) |
-| `node test/e2e/baloes.mjs` | ver §6 |
-| `tools/revisao/qa/fatia1_toque.mjs` | TUDO OK (§2) |
+| `test/e2e/dupla.mjs` | APROVADO (desvio 0,07 m). Antes da correção R86: 1 de 3 rodadas reprovada (0,85 m); depois: 4 de 5 aprovadas (0,07–0,09 m); a reprovada, com carga 13, perdeu o "tiro do convidado" e parou na tela "Conexão perdida" (R69), antes da medida de sincronia |
+| `test/e2e/capitulos.mjs treino media` | APROVADO: 7 capítulos + Arena, 32–39 chamadas, 56–201 mil triângulos |
+| `test/e2e/capitulos.mjs dupla` | APROVADO: 7 capítulos + Arena nos dois, desvio máx 0,03–0,07 m, progresso igual |
+| `test/e2e/arena.mjs treino` | APROVADO (depois da correção do teste, R89) |
+| `test/e2e/arena.mjs dupla` | APROVADO (1 rodada com carga 11–13 estourou os 120 s esperando a arena carregar; a seguinte passou) |
+| `test/e2e/solo.mjs` | APROVADO (PeerJS na porta 0) |
+| `test/e2e/interface.mjs` | APROVADO (treino e dupla) |
+| `test/e2e/baloes.mjs` | ver §6 |
+| `tools/revisao/qa/fatia1_toque.mjs` | TUDO OK (§2); uma rodada com carga 13 perdeu um toque de 80 ms no ⇆ |
 
 `npm run test:lento` (≈ 15 min) não foi refeito pelo QA: o núcleo não mudou depois da rodada do L2a, exceto o L4, cujo
-`TICK_PLANO` e `fases_alcance` estão no `npx vitest run` acima.
+`TICK_PLANO` e `fases_alcance` estão no `vitest` acima.
 
 ## 2. Jogado pelo toque (844×390 e 915×412)
 
@@ -129,7 +135,7 @@ Pelo toque: ATACAR atira com o Estilingue, ⇆ passa para a Espada e o botão mu
 | # | Critério | Medida | Passa? |
 |---|---|---|---|
 | 1 | T-R1, T-R3 (Natan 0,44), T-R4 | `roteiro.test.ts` no vitest do QA | sim |
-| 2 | T-U1: nenhum balão sobre controles ou corações nos 4 tamanhos | lote: 0 em 141–162 amostras e na grade; QA: `baloes.mjs` (§6) | ver §6 |
+| 2 | T-U1: nenhum balão sobre controles ou corações nos 4 tamanhos | QA: reprovou em 3 de 4 tamanhos (1 amostra cada) até a correção R82; depois, ver §6 | ver §6 |
 | 3 | T-U2: nenhuma trava; momento visto não repete | `roteiro.test.ts`/`baloes.test.ts` | sim |
 | 4 | T-P1: +0 chamadas | lote: 0 de 12 ticks; teste estático no vitest | sim |
 | 7 | Soma de balões ≤ 90 s | lote: 73,3 s (vitest), 67,5–69,7 s (navegador) | sim |
@@ -140,6 +146,7 @@ Pelo toque: ATACAR atira com o Estilingue, ⇆ passa para a Espada e o botão mu
 | Id | O quê | Correção | Commit |
 |---|---|---|---|
 | R86 | `dupla.mjs` reprovava às vezes a sincronia (0,85 m, também aqui, 1 de 3 rodadas do build de antes). Lido no código: no recomeço da fase pelo `roteiro()` o convidado interpolava entre a fase velha e a nova, e o `Preditor` ignorava os instantâneos da fase nova | buffer esvaziado quando o tick volta; `Preditor` esquece o último tick; teste novo em `predicao.test.ts` (reprova no código antigo) | `112d968` |
+| R82 | Balão por cima do ❚❚ no `baloes.mjs` (3 de 4 tamanhos nesta rodada, sempre "Juntos, no três?"). Causa confirmada: o `scale` da animação de entrada vem antes do `transform` e encolhia o deslocamento (jogo l = 511, tela l = 445) | lugar na propriedade `translate`; teste estático em `baloes.test.ts` | `8b7f56d` |
 | R89 | `arena.mjs treino` reprovava: esperava que a vitória no treino contasse na jornada, o que o L2b (R83/T12) tirou de propósito | o teste confere que o treino **não** conta; a dupla segue conferindo que conta | `fbe077a` |
 | — | Dica de teclas da pausa com "J atirar" | "J atacar · Q arma" | `d8d0440` |
 | — | README com o Lança-Estrelas, ✨ e "progresso no aparelho de quem criou a sala" | armas, controles novos, balões, confirmações, jornada nos dois | `3c473bd` |
@@ -161,7 +168,7 @@ passaram no HEAD dos lotes antes de qualquer mudança do QA.
   antiga do protocolo (VERSAO 0.4.0) com "atualize o jogo".
 - **L4:** R86 corrigido pelo QA; a roda de 4 espaços e o layout unificado são do L5; visual das armas (estilingue
   pequeno na tela) do L7; Martelo sem atordoamento e Arena sem troca de pele, de propósito.
-- **L8a:** `vistos` no salvo v2; os textos ainda não passaram pela leitura do Natan; a legibilidade da letra de 15 px
+- **L8a:** R82 corrigido pelo QA; `vistos` no salvo v2; os textos ainda não passaram pela leitura do Natan; a legibilidade da letra de 15 px
   num aparelho de verdade; L8b inteiro (emotes, convites, sons dos eventos).
 - **QA:** R90 (oclusão no Quintal); iPhone e Redmi reais não testados (só o Chromium com toque do CDP).
 
